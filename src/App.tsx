@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Session as AuthSession } from '@supabase/supabase-js';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { setSpeedUnit, speedUnit, type SpeedUnit } from './lib/prefs';
 import { href, useRoute } from './lib/router';
 import { clearLocal, resetAll, setUser, useStore, type SyncStatus } from './lib/store';
 import { supabase } from './lib/supabase';
-import { Icon, Segmented, TopBar } from './ui';
+import { Icon, TopBar } from './ui';
 import { Bilan } from './views/Bilan';
 import { ExercisePage, Library } from './views/Library';
 import { Login } from './views/Login';
@@ -99,7 +98,6 @@ export default function App() {
 
 function Account({ email }: { email: string | null }) {
   const { status, pending } = useStore();
-  const [unit, setUnit] = useState<SpeedUnit>(speedUnit());
   const [confirm, setConfirm] = useState('');
   const [resetState, setResetState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const signOut = async () => {
@@ -121,22 +119,6 @@ function Account({ email }: { email: string | null }) {
           {STATUS_TEXT[status]}
           {pending > 0 && status !== 'local' ? ` ${pending} modification${pending > 1 ? 's' : ''} en attente.` : ''}
         </p>
-      </section>
-      <section className="panel">
-        <p className="panel-head">Unité de vitesse de club</p>
-        <Segmented
-          options={[
-            { id: 'km/h', label: 'km/h' },
-            { id: 'mph', label: 'mph' },
-          ]}
-          value={unit}
-          onChange={(next) => {
-            setUnit(next);
-            setSpeedUnit(next);
-          }}
-          label="Unité de vitesse"
-        />
-        <p className="muted small">Choisis la même unité que ton Garmin R10. Les valeurs déjà notées ne sont pas converties.</p>
       </section>
       {email && (
         <section className="panel">

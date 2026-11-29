@@ -188,9 +188,26 @@ export interface TestResult {
   value: number;
 }
 
+// ---------------------------------------------------------------------------
+// Point de départ : tests faits du 24 au 28 novembre 2026, avant le programme.
+// Codés en dur pour survivre à toute remise à zéro.
+
+const BASELINE_TESTS: Record<string, TestResult> = {
+  tractions: { day: '2026-11-24', value: 3 },
+  pompes: { day: '2026-11-24', value: 12 },
+  detente: { day: '2026-11-26', value: 44 },
+  longueur: { day: '2026-11-26', value: 230 },
+  sprint20: { day: '2026-11-26', value: 3.4 },
+  'cinq-km': { day: '2026-11-28', value: 24 * 60 + 50 },
+};
+const BASELINE_WEIGHT: TestResult = { day: '2026-11-24', value: 66 };
+/** Vitesse de club au driver, en mph (balles de practice). */
+const BASELINE_SPEED = { day: '2026-11-26', max: 105, avg: 103 };
+
 /** Résultats d'un test, du plus ancien au plus récent. */
 export function testHistory(entries: Entries, testId: string): TestResult[] {
-  const result: TestResult[] = [];
+  const base = BASELINE_TESTS[testId];
+  const result: TestResult[] = base ? [base] : [];
   for (const [key, entry] of Object.entries(entries)) {
     const { day, itemId } = split(key);
     if (itemId === testKey(testId) && typeof entry.data?.value === 'number') result.push({ day, value: entry.data.value });
@@ -299,8 +316,8 @@ export interface Point {
   value: number;
 }
 
-function series(entries: Entries, itemId: string, pick: (e: Entry) => number | undefined): Point[] {
-  const result: Point[] = [];
+function series(entries: Entries, itemId: string, pick: (e: Entry) => number | undefined, base?: Point): Point[] {
+  const result: Point[] = base ? [base] : [];
   for (const [key, entry] of Object.entries(entries)) {
     const { day, itemId: id } = split(key);
     if (id !== itemId) continue;
@@ -310,9 +327,11 @@ function series(entries: Entries, itemId: string, pick: (e: Entry) => number | u
   return result.sort((a, b) => (a.day < b.day ? -1 : 1));
 }
 
-export const weights = (entries: Entries) => series(entries, WEIGHT_ID, (e) => e.data.value);
-export const swingMax = (entries: Entries) => series(entries, SPEED_ID, (e) => (e.done ? e.data.max : undefined));
-export const swingAvg = (entries: Entries) => series(entries, SPEED_ID, (e) => (e.done ? e.data.avg : undefined));
+export const weights = (entries: Entries) => series(entries, WEIGHT_ID, (e) => e.data.value, BASELINE_WEIGHT);
+export const swingMax = (entries: Entries) =>
+  series(entries, SPEED_ID, (e) => (e.done ? e.data.max : undefined), { day: BASELINE_SPEED.day, value: BASELINE_SPEED.max });
+export const swingAvg = (entries: Entries) =>
+  series(entries, SPEED_ID, (e) => (e.done ? e.data.avg : undefined), { day: BASELINE_SPEED.day, value: BASELINE_SPEED.avg });
 
 /** Séances de vitesse faites dans la semaine. */
 export function speedCount(entries: Entries, monday: string): number {
